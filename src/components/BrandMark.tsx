@@ -8,7 +8,7 @@ interface Props {
  * with Bézier paths + native gradients (ACTIVE-BRAND-VECTOR/master/active-symbol.svg).
  * Infinite scaling, no bitmap fringing, transparent background.
  *
- * Decorative only: the surrounding brand link carries `aria-label="ACTIVE"`.
+ * Decorative only: the surrounding brand link carries the visible site name.
  */
 const BrandMark = ({ size = 28, className }: Props) => (
   <img
