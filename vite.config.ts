@@ -52,7 +52,12 @@ export default defineConfig({
           if (id.includes('node_modules')) {
             // Vert and three.js arrive with the lazily loaded terrain card. Leaving them out of
             // the eager `vendors` chunk keeps three.js off every page load.
-            if (id.includes('/three/') || id.includes('@geekplux/vert')) return;
+            if (
+              id.includes('/three/') ||
+              id.includes('@geekplux/vert') ||
+              id.includes('maplibre-gl') ||
+              id.includes('react-map-gl')
+            ) return;
             return 'vendors';
             // If there will be more and more external packages referenced in the future,
             // the following approach can be considered.

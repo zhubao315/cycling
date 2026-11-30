@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FeatureCollection, LineString } from 'geojson';
 import Layout from '@/components/Layout';
 import JourneyStats from '@/components/JourneyStats';
-import RunMap from '@/components/RunMap';
+// The map (and maplibre-gl) lives below the fold; loading it on demand keeps it
+// out of the first-screen JS bundle.
+const RunMap = lazy(() => import('@/components/RunMap'));
 import RunTable from '@/components/RunTable';
 import TerrainCard from '@/components/TerrainCard';
 import CyclingDashboard from '@/components/CyclingDashboard';
@@ -390,16 +392,18 @@ const Index = () => {
 
         <div className="space-y-4">
           <div className="card overflow-hidden">
-            <RunMap
-              title={mapTitle}
-              viewState={viewState}
-              geoData={geoData}
-              setViewState={setViewState}
-              changeYear={(year) =>
-                selectYear(year === 'Total' ? 'all' : year)
-              }
-              thisYear={selectedYear === 'all' ? 'Total' : selectedYear}
-            />
+            <Suspense fallback={<div style={{ minHeight: 420 }} className="p-6 text-sm opacity-70">地图加载中…</div>}>
+              <RunMap
+                title={mapTitle}
+                viewState={viewState}
+                geoData={geoData}
+                setViewState={setViewState}
+                changeYear={(year) =>
+                  selectYear(year === 'Total' ? 'all' : year)
+                }
+                thisYear={selectedYear === 'all' ? 'Total' : selectedYear}
+              />
+            </Suspense>
           </div>
 
           <div ref={terrainRef} className="scroll-mt-20">
