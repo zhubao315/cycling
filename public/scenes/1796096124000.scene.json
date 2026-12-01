@@ -1,0 +1,19 @@
+{
+  "format": "vert-scene",
+  "version": 1,
+  "bytes": 9422,
+  "hash": "a7c746ef",
+  "summary": {
+    "distance": 18078,
+    "climb": 61,
+    "drawnLength": 17678,
+    "extent": {
+      "x": 3424,
+      "y": 17593
+    },
+    "trim": {
+      "start": 200,
+      "end": 200
+    }
+  }
+}
