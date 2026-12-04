@@ -8,7 +8,7 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0 0 0.5rem;
-  color: var(--muted);
+  color: var(--active-text-muted);
   font-size: 0.75rem;
 }
 
@@ -123,8 +123,8 @@
 
 .runClock {
   margin-left: 0.35rem;
+  color: var(--active-text-muted);
   font-size: 0.75rem;
-  opacity: 0.65;
 }
 
 .badge3d {

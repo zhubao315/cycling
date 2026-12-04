@@ -711,7 +711,7 @@ if __name__ == "__main__":
         help="get all oppo fit data to tcx and download",
     )
     parser.add_argument(
-        "-m" "--months",
+        "-m--months",
         type=int,
         default=6,
         dest="sync_months",

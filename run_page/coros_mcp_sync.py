@@ -41,7 +41,6 @@ import os
 import re
 import secrets
 import sqlite3
-import sys
 import time
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -98,9 +97,6 @@ def log(msg):
     print(f"[coros-mcp] {msg}", flush=True)
 
 
-# ---------------------------------------------------------------------------
-# OAuth
-# ---------------------------------------------------------------------------
 def _pkce_pair():
     verifier = base64.urlsafe_b64encode(secrets.token_bytes(48)).decode().rstrip("=")
     digest = hashlib.sha256(verifier.encode()).digest()
@@ -306,9 +302,6 @@ def get_token(issuer, account, password):
     return login(issuer, account, password)
 
 
-# ---------------------------------------------------------------------------
-# MCP JSON-RPC
-# ---------------------------------------------------------------------------
 def mcp_call(token, tool, arguments):
     issuer = token.get("issuer") or DEFAULT_ISSUER
     headers = {
@@ -413,9 +406,6 @@ def download_fit(url, folder):
     return target, True
 
 
-# ---------------------------------------------------------------------------
-# Sync
-# ---------------------------------------------------------------------------
 def last_synced_date():
     """Incremental start date: newest activity minus 2 days.
 

@@ -1,5 +1,4 @@
 import argparse
-from base64 import b64decode
 import json
 import logging
 import os.path

@@ -181,7 +181,7 @@ const TrendChart = ({
                   onFocus={() => setHoverYear(point.year)}
                   onBlur={() => setHoverYear(null)}
                   aria-pressed={selected}
-                  aria-label={`${point.year} 年，${formatMetric(point, metric)}`}
+                  aria-label={`${point.year} 年 ${String(point.year).slice(2)}，${formatMetric(point, metric)}`}
                   title={`${point.year} · ${formatMetric(point, metric)}`}
                 >
                   <span className={styles.barSlot}>

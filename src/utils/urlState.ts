@@ -1,15 +1,3 @@
-/**
- * The page is a dashboard, but the thing people actually want to share is a
- * link to one record: the day a run happened, a year in review, one activity
- * with its 3D terrain. The address bar therefore follows the view:
- *
- *   ?date=YYYY-MM-DD   the day that is open in the calendar
- *   ?year=YYYY        the year in review
- *   ?run_id=…         the selected activity
- *
- * Writing the state replaces the history entry (never pushes one), so the
- * back button still leaves the site instead of walking through every click.
- */
 
 export type UrlState = {
   date: string | null;

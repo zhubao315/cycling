@@ -132,7 +132,6 @@ def main():
         return 0
     threshold_km = args.threshold / 1000.0
 
-    # --- JSON ---
     with open(args.json) as f:
         activities = json.load(f)
     json_changed = 0
@@ -144,8 +143,8 @@ def main():
         new, dropped = fix_polyline(old, threshold_km)
         if dropped:
             print(
-                f"  drift: run_id={rid} {a.get('start_date_local','')} "
-                f"{a.get('name','')!r}: drop {dropped} point(s)"
+                f"  drift: run_id={rid} {a.get('start_date_local', '')} "
+                f"{a.get('name', '')!r}: drop {dropped} point(s)"
             )
             if not args.dry_run:
                 a["summary_polyline"] = new
@@ -155,7 +154,6 @@ def main():
             json.dump(activities, f)
     print(f"JSON: {json_changed} activity(ies) cleaned")
 
-    # --- DB ---
     try:
         con = sqlite3.connect(args.db)
         cur = con.cursor()

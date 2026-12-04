@@ -49,9 +49,9 @@
 }
 
 .hint {
+  color: var(--active-text-muted);
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  opacity: 0.75;
 }
 
 @media (max-width: 480px) {

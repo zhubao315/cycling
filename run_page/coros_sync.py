@@ -137,7 +137,7 @@ async def download_and_generate(account, password):
         10,
         [coros.download_activity(label_d) for label_d in to_generate_coros_ids],
     )
-    print(f"Download finished. Elapsed {time.time()-start_time} seconds")
+    print(f"Download finished. Elapsed {time.time() - start_time} seconds")
     await coros.req.aclose()
     make_activities_file(SQL_FILE, FIT_FOLDER, JSON_FILE, "fit")
 

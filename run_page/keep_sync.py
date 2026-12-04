@@ -290,8 +290,8 @@ def find_nearest_hr(
     min_difference = float("inf")
     if target_time > TIMESTAMP_THRESHOLD_IN_DECISECOND:
         target_time = (
-            target_time * 100 - start_time
-        ) / 100  # note that the unit of target_time is decisecond(分秒) and the unit of start_time is normal millsecond
+            (target_time * 100 - start_time) / 100
+        )  # note that the unit of target_time is decisecond(分秒) and the unit of start_time is normal millsecond
 
     for item in hr_data_list:
         timestamp = item["timestamp"]
@@ -353,9 +353,9 @@ if __name__ == "__main__":
     )
     options = parser.parse_args()
     for _tpye in options.sync_types:
-        assert (
-            _tpye in KEEP_SPORT_TYPES
-        ), f"{_tpye} are not supported type, please make sure that the type entered in the {KEEP_SPORT_TYPES}"
+        assert _tpye in KEEP_SPORT_TYPES, (
+            f"{_tpye} are not supported type, please make sure that the type entered in the {KEEP_SPORT_TYPES}"
+        )
     run_keep_sync(
         options.phone_number, options.password, options.sync_types, options.with_gpx
     )

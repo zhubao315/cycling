@@ -1,18 +1,13 @@
 import argparse
-import base64
-import hashlib
 import json
 import os
 import time
-import zlib
-import math
 from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 import gpxpy
 import polyline
 import requests
-import eviltransform
 from config import GPX_FOLDER, JSON_FILE, SQL_FILE, run_map, start_point
 from generator import Generator
 from xml.etree import ElementTree
@@ -250,7 +245,7 @@ def build_tulipsport_int_activity_id(activity):
     timestamp_str = str(
         int(datetime.fromisoformat(activity["start_date_local"] + "+08:00").timestamp())
     )
-    distance_str = f'{int(float(activity["activity_distance"]) * 1000):0>6}'
+    distance_str = f"{int(float(activity['activity_distance']) * 1000):0>6}"
     return TULIPSPORT_FAKE_ID_PREFIX + timestamp_str + distance_str
 
 

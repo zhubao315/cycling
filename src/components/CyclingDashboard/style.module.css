@@ -446,7 +446,7 @@
 .column {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -544,6 +544,7 @@
 
 .yearShort {
   display: none;
+  color: var(--active-text-muted);
 }
 
 .chartEmpty {
@@ -718,7 +719,7 @@
 .days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: 4px;
 }
 
 .day {
@@ -727,7 +728,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 1;
-  min-width: 0;
+  min-inline-size: 24px;
+  min-block-size: 24px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -753,12 +755,12 @@ button.day:hover {
 }
 
 .dayEmpty {
-  color: color-mix(in srgb, var(--muted) 45%, transparent);
+  color: var(--active-text-muted);
 }
 
 .dayLevel1 {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: color-mix(in srgb, var(--text) 72%, transparent);
+  color: var(--active-text-muted);
 }
 
 .dayLevel2 {
@@ -773,7 +775,7 @@ button.day:hover {
 
 .dayLevel4 {
   background: color-mix(in srgb, var(--accent) 52%, transparent);
-  color: #0b0d10;
+  color: #000;
 }
 
 .dayLevel5 {
