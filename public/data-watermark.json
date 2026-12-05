@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "site": "cycling",
-  "generated_at": "2026-12-02T15:39:49.407Z",
-  "latest_activity_date": "2026-12-02",
-  "activity_count": 7975,
-  "source_updated_at": "2026-12-02T15:39:49Z",
-  "data_checksum": "sha256:7a47d3ab5afd4c5a5840d1cadcb7d9ab1c64fff2faffcd5efc522f64a98a5050",
-  "build_version": "1df9797",
+  "generated_at": "2026-12-05T01:50:33.240Z",
+  "latest_activity_date": "2026-12-04",
+  "activity_count": 7981,
+  "source_updated_at": "2026-12-05T01:50:33Z",
+  "data_checksum": "sha256:b060589f54f20ece3ec910e94354cbe1860a48c2b4bd7086e2e9f176331015e9",
+  "build_version": "4b31c94",
   "status": "ok"
 }
