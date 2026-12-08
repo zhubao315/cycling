@@ -1,12 +1,12 @@
 {
   "format": "vert-scene",
   "version": 1,
-  "bytes": 15188,
-  "hash": "3a19a6d6",
+  "bytes": 11697,
+  "hash": "92c89925",
   "summary": {
-    "distance": 39728,
-    "climb": 98,
-    "drawnLength": 39328,
+    "distance": 18122,
+    "climb": 72,
+    "drawnLength": 17722,
     "extent": {
       "x": 4687,
       "y": 17602
