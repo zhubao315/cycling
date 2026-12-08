@@ -544,6 +544,53 @@ export const calendarLevel = (km: number): 0 | 1 | 2 | 3 | 4 | 5 => {
   return 5;
 };
 
+/** Which daily figure the calendar shades by (R3 metric switch). */
+export type CalendarMetric = 'count' | 'distance' | 'duration' | 'elevation';
+
+export const CALENDAR_METRICS: Array<{ key: CalendarMetric; label: string }> = [
+  { key: 'count', label: '次数' },
+  { key: 'distance', label: '里程' },
+  { key: 'duration', label: '时长' },
+  { key: 'elevation', label: '爬升' },
+];
+
+/** Shade level of one day under the chosen metric; 0 = no data. */
+export const calendarLevelFor = (
+  metric: CalendarMetric,
+  cell: CalendarCell
+): 0 | 1 | 2 | 3 | 4 | 5 => {
+  switch (metric) {
+    case 'count':
+      if (cell.count <= 0) return 0;
+      if (cell.count === 1) return 1;
+      if (cell.count === 2) return 2;
+      if (cell.count === 3) return 3;
+      if (cell.count === 4) return 4;
+      return 5;
+    case 'duration': {
+      const h = cell.seconds / 3600;
+      if (!(h > 0)) return 0;
+      if (h < 1) return 1;
+      if (h < 2) return 2;
+      if (h < 3) return 3;
+      if (h < 4) return 4;
+      return 5;
+    }
+    case 'elevation':
+      // 2022+ only: the device reported gains from then on, so earlier days
+      // legitimately shade as empty — the UI says so next to the switch.
+      if (!(cell.elevationM > 0)) return 0;
+      if (cell.elevationM < 20) return 1;
+      if (cell.elevationM < 50) return 2;
+      if (cell.elevationM < 100) return 3;
+      if (cell.elevationM < 250) return 4;
+      return 5;
+    case 'distance':
+    default:
+      return calendarLevel(cell.distanceKm);
+  }
+};
+
 export const metricNumber = (
   point: Totals,
   metric: MetricKey
@@ -614,5 +661,186 @@ export const computeGeo = (runs: readonly RunRecord[]): GeoSummary => {
     homeProvince: homeProvince || null,
     devicePlaced,
     trackPlaced,
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Performance Lab A (R3): climbing and average-speed analytics.
+//
+// Data-boundary rules (docs/CYCLING_3_PLAN.md §一), enforced here:
+// - elevation_gain is only trustworthy from CLIMB_RELIABLE_YEAR on; earlier
+//   years are counted as unknown, never as 0 (the device did not record them);
+// - there is no speed series — only each ride's single average_speed (m/s);
+//   every speed figure below is a per-ride or distance-weighted average and
+//   the UI must say so;
+// - no power, no cadence, no altitude series: nothing here invents them.
+// ---------------------------------------------------------------------------
+
+/** elevation_gain starts being device-reported around this year. */
+export const CLIMB_RELIABLE_YEAR = 2022;
+
+export interface Quantiles {
+  n: number;
+  min: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p95: number;
+  max: number;
+  mean: number;
+}
+
+/** Linear-interpolated quantiles of a non-empty sample; null when empty. */
+export const quantilesOf = (values: readonly number[]): Quantiles | null => {
+  const n = values.length;
+  if (!n) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (q: number): number => {
+    const pos = (n - 1) * q;
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  };
+  const mean = values.reduce((s, v) => s + v, 0) / n;
+  return {
+    n,
+    min: sorted[0],
+    p25: at(0.25),
+    p50: at(0.5),
+    p75: at(0.75),
+    p95: at(0.95),
+    max: sorted[n - 1],
+    mean,
+  };
+};
+
+/** Climb metres of one ride, or null when the source never recorded them. */
+export const climbOfRun = (run: RunRecord): number | null => {
+  const gain = run.elevation_gain;
+  if (typeof gain !== 'number' || !Number.isFinite(gain) || gain <= 0) return null;
+  if (run.year < CLIMB_RELIABLE_YEAR) return null;
+  return gain;
+};
+
+/** Ascent metres per kilometre of one ride; null when climb unknown. */
+export const climbPerKmOf = (run: RunRecord): number | null => {
+  const gain = climbOfRun(run);
+  if (gain === null || run.distanceKm <= 0) return null;
+  return gain / run.distanceKm;
+};
+
+/**
+ * VAM-style vertical speed of one ride in m/h: gain ÷ moving hours.
+ * Per-ride equivalent, not a sustained-climb rating — short city rides with
+ * one overpass land here too, so the UI presents it as a distribution.
+ */
+export const vamOf = (run: RunRecord): number | null => {
+  const gain = climbOfRun(run);
+  if (gain === null || run.seconds <= 0) return null;
+  return gain / (run.seconds / 3600);
+};
+
+export interface ClimbYearPoint {
+  year: number;
+  gainM: number;
+  /** rides whose gain the device actually reported that year */
+  knownRides: number;
+  /** rides in scope that year whose gain is unknown (counted, never zeroed) */
+  unknownRides: number;
+}
+
+export interface ClimbStats {
+  /** true when at least one reliable-climb ride is in the sample */
+  hasData: boolean;
+  totalGainM: number | null;
+  knownRides: number;
+  unknownRides: number;
+  byYear: ClimbYearPoint[];
+  singleGain: Quantiles | null;
+  climbPerKm: Quantiles | null;
+  vam: Quantiles | null;
+}
+
+export const buildClimbStats = (runs: readonly RunRecord[]): ClimbStats => {
+  const byYearMap = new Map<number, ClimbYearPoint>();
+  const gains: number[] = [];
+  const perKms: number[] = [];
+  const vams: number[] = [];
+  let total = 0;
+  let known = 0;
+  for (const run of runs) {
+    const point =
+      byYearMap.get(run.year) ??
+      { year: run.year, gainM: 0, knownRides: 0, unknownRides: 0 };
+    const gain = climbOfRun(run);
+    if (gain === null) {
+      point.unknownRides += 1;
+    } else {
+      point.gainM += gain;
+      point.knownRides += 1;
+      total += gain;
+      known += 1;
+      gains.push(gain);
+      const perKm = climbPerKmOf(run);
+      if (perKm !== null) perKms.push(perKm);
+      const vam = vamOf(run);
+      if (vam !== null) vams.push(vam);
+    }
+    byYearMap.set(run.year, point);
+  }
+  return {
+    hasData: known > 0,
+    totalGainM: known ? total : null,
+    knownRides: known,
+    unknownRides: runs.length - known,
+    byYear: [...byYearMap.values()].sort((a, b) => a.year - b.year),
+    singleGain: quantilesOf(gains),
+    climbPerKm: quantilesOf(perKms),
+    vam: quantilesOf(vams),
+  };
+};
+
+export interface SpeedYearPoint {
+  year: number;
+  /** distance-weighted average, km/h: total km ÷ total moving hours */
+  weightedKmh: number;
+  rides: number;
+}
+
+export interface SpeedStats {
+  hasData: boolean;
+  /** per-ride average speeds, km/h (each ride counts once) */
+  perRide: Quantiles | null;
+  byYear: SpeedYearPoint[];
+}
+
+export const buildSpeedStats = (runs: readonly RunRecord[]): SpeedStats => {
+  const perRide: number[] = [];
+  const byYearMap = new Map<number, { metres: number; seconds: number; rides: number }>();
+  for (const run of runs) {
+    const speed = run.average_speed;
+    if (Number.isFinite(speed) && speed > 0) perRide.push(speed * 3.6);
+    const point =
+      byYearMap.get(run.year) ?? { metres: 0, seconds: 0, rides: 0 };
+    point.metres += run.distanceKm * 1000;
+    point.seconds += run.seconds;
+    point.rides += 1;
+    byYearMap.set(run.year, point);
+  }
+  const byYear: SpeedYearPoint[] = [];
+  for (const [year, p] of byYearMap) {
+    if (p.seconds > 0) {
+      byYear.push({
+        year,
+        weightedKmh: (p.metres / p.seconds) * 3.6,
+        rides: p.rides,
+      });
+    }
+  }
+  byYear.sort((a, b) => a.year - b.year);
+  return {
+    hasData: perRide.length > 0,
+    perRide: quantilesOf(perRide),
+    byYear,
   };
 };

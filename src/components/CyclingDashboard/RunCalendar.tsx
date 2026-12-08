@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import SectionHeader from './SectionHeader';
 import {
   WEEKDAYS,
-  calendarLevel,
+  CALENDAR_METRICS,
+  CLIMB_RELIABLE_YEAR,
+  calendarLevelFor,
   formatDistanceKm,
   formatMonthCN,
   formatNumber,
+  type CalendarMetric,
   type CalendarYear,
 } from '@/utils/cyclingStats';
 import styles from './style.module.css';
@@ -39,10 +43,32 @@ const RunCalendar = ({
   const today = todayString();
   const canPrev = calendar.year > minYear;
   const canNext = calendar.year < maxYear;
+  const [metric, setMetric] = useState<CalendarMetric>('distance');
+
+  const metricText = (count: number, km: number, seconds: number, elevationM: number): string => {
+    switch (metric) {
+      case 'count':
+        return `${formatNumber(count)} 次`;
+      case 'duration':
+        return seconds > 0 ? `${Math.round(seconds / 60)} min` : '无记录';
+      case 'elevation':
+        return elevationM > 0 ? `+${formatNumber(Math.round(elevationM))} m` : '无记录';
+      case 'distance':
+      default:
+        return km > 0 ? `${formatDistanceKm(km)} km` : '无记录';
+    }
+  };
+
+  const legendLabels: Record<CalendarMetric, [string, string]> = {
+    count: ['1 次', '5+ 次'],
+    distance: ['少', '多'],
+    duration: ['<1 h', '4 h+'],
+    elevation: ['<20 m', '250 m+'],
+  };
 
   return (
     <section className={styles.section} aria-labelledby="calendar-title">
-      <SectionHeader index="06" kicker="CYCLING CALENDAR" title="骑行日历">
+      <SectionHeader index="08" kicker="CYCLING CALENDAR" title="骑行日历">
         <div className={styles.yearNav}>
           <button
             type="button"
@@ -83,8 +109,29 @@ const RunCalendar = ({
           {formatNumber(calendar.totals.count)} 次 ·{' '}
           {formatDistanceKm(calendar.totals.distanceKm)} km
         </span>
+        <span
+          className={styles.calendarMetricSwitch}
+          role="group"
+          aria-label="日历着色指标"
+        >
+          {CALENDAR_METRICS.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              className={`${styles.calendarMetricButton} ${
+                metric === m.key ? styles.calendarMetricButtonActive : ''
+              }`}
+              aria-pressed={metric === m.key}
+              onClick={() => setMetric(m.key)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </span>
         <span className={styles.calendarHint}>
-          按当日总里程着色 · 圆点表示一天多次
+          {metric === 'elevation' && calendar.year < CLIMB_RELIABLE_YEAR
+            ? `爬升指标自 ${CLIMB_RELIABLE_YEAR} 年起设备才上报，之前年份如实显示为无数据`
+            : '按当日所选指标着色 · 圆点表示一天多次'}
         </span>
       </div>
 
@@ -112,7 +159,7 @@ const RunCalendar = ({
                 </span>
                 <span className={styles.monthMeta}>
                   {month.count
-                    ? `${formatDistanceKm(month.distanceKm)} km`
+                    ? metricText(month.count, month.distanceKm, month.seconds, month.elevationM)
                     : '无记录'}
                 </span>
               </button>
@@ -146,7 +193,7 @@ const RunCalendar = ({
                     );
                   }
                   const selected = selectedDate === cell.date;
-                  const level = calendarLevel(cell.distanceKm);
+                  const level = calendarLevelFor(metric, cell);
                   return (
                     <button
                       key={cell.date}
@@ -158,10 +205,18 @@ const RunCalendar = ({
                       aria-pressed={selected}
                       aria-label={`${cell.date}（${cell.day} 日），${formatDistanceKm(
                         cell.distanceKm
-                      )} 公里，${cell.count} 次`}
-                      title={`${cell.date} · ${formatDistanceKm(
-                        cell.distanceKm
-                      )} km · ${cell.count} 次`}
+                      )} 公里，${cell.count} 次，${metricText(
+                        cell.count,
+                        cell.distanceKm,
+                        cell.seconds,
+                        cell.elevationM
+                      )}`}
+                      title={`${cell.date} · ${metricText(
+                        cell.count,
+                        cell.distanceKm,
+                        cell.seconds,
+                        cell.elevationM
+                      )} · ${cell.count} 次`}
                     >
                       {cell.day}
                       {cell.count > 1 ? (
@@ -177,13 +232,13 @@ const RunCalendar = ({
       </div>
 
       <div className={styles.legend}>
-        <span className={styles.legendLabel}>少</span>
+        <span className={styles.legendLabel}>{legendLabels[metric][0]}</span>
         <span className={`${styles.legendSwatch} ${styles.dayLevel1}`} />
         <span className={`${styles.legendSwatch} ${styles.dayLevel2}`} />
         <span className={`${styles.legendSwatch} ${styles.dayLevel3}`} />
         <span className={`${styles.legendSwatch} ${styles.dayLevel4}`} />
         <span className={`${styles.legendSwatch} ${styles.dayLevel5}`} />
-        <span className={styles.legendLabel}>多</span>
+        <span className={styles.legendLabel}>{legendLabels[metric][1]}</span>
         <span className={`${styles.legendSwatch} ${styles.legendEmpty}`} />
         <span className={styles.legendLabel}>无记录</span>
       </div>

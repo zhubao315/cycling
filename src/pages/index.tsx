@@ -9,6 +9,7 @@ import TerrainCard from '@/components/TerrainCard';
 import CyclingDashboard from '@/components/CyclingDashboard';
 import DayDetail from '@/components/CyclingDashboard/DayDetail';
 import RunCalendar from '@/components/CyclingDashboard/RunCalendar';
+import PerformanceLab from '@/components/CyclingDashboard/PerformanceLab';
 import SectionHeader from '@/components/CyclingDashboard/SectionHeader';
 import TrainingAnalysis from '@/components/CyclingDashboard/TrainingAnalysis';
 import DeferredYears from '@/components/Deferred';
@@ -466,9 +467,16 @@ const Index = () => {
         </DeferredYears>
       </section>
 
+      <DeferredYears need={scopeNeed} minHeight={420} label="表现实验室">
+        <PerformanceLab
+          runs={scopeRuns}
+          scopeLabel={filterNote ?? scopeLabel(scope)}
+        />
+      </DeferredYears>
+
       <section id="explore" className={styles.section}>
         <SectionHeader
-          index="06"
+          index="07"
           kicker="ACTIVITY EXPLORER"
           title="地图与全部记录"
         >
