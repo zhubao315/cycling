@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import SectionHeader from './SectionHeader';
+import RouteComparison from './RouteComparison';
 import {
   CLIMB_RELIABLE_YEAR,
   buildClimbStats,
@@ -28,6 +29,7 @@ import styles from './style.module.css';
 interface IPerformanceLabProps {
   runs: readonly RunRecord[];
   scopeLabel: string;
+  onSelectRun: (_runId: number) => void;
 }
 
 const QuantileRow = ({
@@ -57,7 +59,7 @@ const QuantileRow = ({
   </div>
 );
 
-const PerformanceLab = ({ runs, scopeLabel }: IPerformanceLabProps) => {
+const PerformanceLab = ({ runs, scopeLabel, onSelectRun }: IPerformanceLabProps) => {
   const speed = useMemo(() => buildSpeedStats(runs), [runs]);
   const climb = useMemo(() => buildClimbStats(runs), [runs]);
   const climbYears = useMemo(
@@ -150,6 +152,10 @@ const PerformanceLab = ({ runs, scopeLabel }: IPerformanceLabProps) => {
             <b>不伪造路线高程剖面</b>；功率/踏频字段不存在，不做功率分析。
           </p>
         </div>
+      </div>
+
+      <div className={styles.plBelowGrid}>
+        <RouteComparison runs={runs} onSelectRun={onSelectRun} />
       </div>
     </section>
   );

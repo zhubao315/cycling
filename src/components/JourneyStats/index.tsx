@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import useActivities from '@/hooks/useActivities';
 import { Activity, convertMovingTime2Sec } from '@/utils/utils';
-import { buildPeriods } from '@/utils/cyclingStats';
+import { buildPeriods, geoProvenanceOf, formatNumber } from '@/utils/cyclingStats';
 import SectionHeader from '@/components/CyclingDashboard/SectionHeader';
 import styles from './style.module.css';
 
@@ -176,6 +176,8 @@ const JourneyStats = ({ changeCity, changePeriod, onViewRun }: IJourneyStatsProp
     return rows;
   }, [validRuns]);
 
+  const provenance = useMemo(() => geoProvenanceOf(validRuns), [validRuns]);
+
   const homeCity = cityArr[0];
   const maxMeters = homeCity ? homeCity[1] : 1;
   const shownCities = expanded ? cityArr : cityArr.slice(0, PREVIEW_CITIES);
@@ -215,6 +217,12 @@ const JourneyStats = ({ changeCity, changePeriod, onViewRun }: IJourneyStatsProp
           </button>
         ) : null}
       </div>
+
+      <p className={styles.geoProvenance}>
+        地点来源：设备记录 {formatNumber(provenance.device)} · 轨迹推导{' '}
+        {formatNumber(provenance.trackDerived)} · 未知 {formatNumber(provenance.unknown)}
+        ——「轨迹推导」是由 GPS 轨迹反查的推断值，与设备记录分开统计，不合并。
+      </p>
 
       <div className={styles.body}>
         {cityArr.length ? (

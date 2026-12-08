@@ -1364,3 +1364,79 @@ button.day:hover {
   color: var(--muted);
   line-height: 1.7;
 }
+
+/* R4: repeat routes */
+.rcList {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.rcItem {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.4rem 0.7rem;
+  text-align: left;
+}
+
+.rcItem:hover,
+.rcItem[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.rcMeta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.rcDetail {
+  overflow-x: auto;
+}
+
+.rcTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rcTable th,
+.rcTable td {
+  text-align: left;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.rcTable th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.rcDateLink {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.plBelowGrid {
+  margin-top: 0.8rem;
+}

@@ -471,6 +471,7 @@ const Index = () => {
         <PerformanceLab
           runs={scopeRuns}
           scopeLabel={filterNote ?? scopeLabel(scope)}
+          onSelectRun={selectRun}
         />
       </DeferredYears>
 

@@ -657,3 +657,11 @@ button.geoCell:hover {
     display: none;
   }
 }
+
+/* R4: dual provenance line (device vs track-derived places) */
+.geoProvenance {
+  margin: 0.2rem 0 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.7;
+}

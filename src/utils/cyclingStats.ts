@@ -844,3 +844,36 @@ export const buildSpeedStats = (runs: readonly RunRecord[]): SpeedStats => {
     byYear,
   };
 };
+
+/**
+ * Where a ride's place name came from (R4 dual provenance):
+ * the watch's own geocoded value (`location_country`) versus the place
+ * reverse-derived from the GPS track (`location_resolved`). The two are
+ * counted separately and never merged into one "verified" figure —
+ * a track-derived city is an inference, and the UI must label it as such.
+ */
+export interface GeoProvenance {
+  /** records the device itself placed */
+  device: number;
+  /** records placed only from the GPS track (inference) */
+  trackDerived: number;
+  /** records with neither */
+  unknown: number;
+}
+
+export const geoProvenanceOf = (
+  runs: ReadonlyArray<{
+    location_country?: string | null;
+    location_resolved?: string | null;
+  }>
+): GeoProvenance => {
+  let device = 0;
+  let trackDerived = 0;
+  let unknown = 0;
+  for (const run of runs) {
+    if (run.location_country) device += 1;
+    else if (run.location_resolved) trackDerived += 1;
+    else unknown += 1;
+  }
+  return { device, trackDerived, unknown };
+};
