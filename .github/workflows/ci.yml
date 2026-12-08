@@ -53,6 +53,11 @@ jobs:
       - name: Lint & typecheck
         run: pnpm run check
 
+      # Engine + shard-store unit tests (node --test). They load the same
+      # stats engine the page uses, so a口径 regression fails the PR.
+      - name: Unit tests
+        run: pnpm run test
+
       - name: Build
         run: PATH_PREFIX=/${{ github.event.repository.name }} pnpm build
 

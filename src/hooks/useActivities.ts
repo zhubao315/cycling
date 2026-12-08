@@ -1,72 +1,42 @@
-import { useSyncExternalStore } from 'react';
+/**
+ * Scope switch + progressive shard loading — CYCLING.
+ *
+ * The ≥3 km rule is a VIEW over one dataset, and both views are precomputed
+ * at build time (career/yearly summaries + per-scope shards). This hook keeps
+ * the long-standing API (`activities`, `years`, `cities`, … plus the scope
+ * switch used by <ActivityScopeSwitch>), but `activities` now grows from
+ * year shards of the active scope instead of being the whole 7,984-record
+ * dataset inlined in the bundle. Summary fields (`careerTotals`, `yearPoints`,
+ * `careerUi`) are complete from the first render, reconciled by the build.
+ */
+import { useMemo, useSyncExternalStore } from 'react';
+
 import { locationForRun, titleForRun } from '@/utils/utils';
-import activitiesJson from '@/static/activities.json';
-import type { Activity } from '@/utils/utils';
+import {
+  boot,
+  careerTotals as storeCareerTotals,
+  careerUi as storeCareerUi,
+  ensureYears,
+  getSnapshot,
+  isReadyFor,
+  latestYear as storeLatestYear,
+  loadedActivities,
+  retryYears,
+  scopeYears as storeScopeYears,
+  sourceCount,
+  subscribe as subscribeStore,
+  yearPoints as storeYearPoints,
+  type Scope,
+} from '@/utils/activityStore';
 
 export const MIN_DISTANCE_M = 3000;
 
-export type ActivityScope = 'standard' | 'all';
+export type ActivityScope = Scope;
 
 export const ACTIVITY_SCOPES = [
   { key: 'standard', label: '标准骑行', hint: `≥ ${MIN_DISTANCE_M / 1000} km` },
   { key: 'all', label: '全部活动', hint: '不限距离' },
 ] as const;
-
-// The raw dataset is the single source of truth. The ≥3 km rule is a VIEW,
-// not a different dataset: both scopes are built from the same records.
-const allActivities = (activitiesJson as Activity[]).filter((run) =>
-  /^cycling$/i.test(run.type || '')
-);
-const standardActivities = allActivities.filter(
-  (run) => (run.distance || 0) >= MIN_DISTANCE_M
-);
-
-const build = (activities: Activity[]) => {
-  const cities: Record<string, number> = {};
-  const runPeriod: Record<string, number> = {};
-  const provinces: Set<string> = new Set();
-  const countries: Set<string> = new Set();
-  const years: Set<string> = new Set();
-
-  activities.forEach((run) => {
-    const location = locationForRun(run);
-
-    const periodName = titleForRun(run);
-    if (periodName) {
-      runPeriod[periodName] = runPeriod[periodName]
-        ? runPeriod[periodName] + 1
-        : 1;
-    }
-
-    const { city, province, country } = location;
-    if (city.length > 1) {
-      cities[city] = cities[city] ? cities[city] + run.distance : run.distance;
-    }
-    if (province) provinces.add(province);
-    if (country) countries.add(country);
-    years.add(run.start_date_local.slice(0, 4));
-  });
-
-  const yearsArray = [...years].sort().reverse();
-  const thisYear = yearsArray[0] ?? '';
-
-  return {
-    activities,
-    years: yearsArray,
-    countries: [...countries],
-    provinces: [...provinces],
-    cities,
-    runPeriod,
-    thisYear,
-  };
-};
-
-// Both views are aggregated once at module load, so switching scopes does not
-// re-fold the 20 MB dataset on the client.
-const cache = {
-  standard: build(standardActivities),
-  all: build(allActivities),
-};
 
 const readScope = (): ActivityScope => {
   if (typeof window === 'undefined') return 'standard';
@@ -76,15 +46,15 @@ const readScope = (): ActivityScope => {
 };
 
 let scope: ActivityScope = readScope();
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+const scopeListeners = new Set<() => void>();
+const subscribeScope = (listener: () => void) => {
+  scopeListeners.add(listener);
+  return () => scopeListeners.delete(listener);
 };
-const getSnapshot = () => scope;
+const getScopeSnapshot = () => scope;
 
 export const getActivityScope = () => scope;
-export const subscribeActivityScope = subscribe;
+export const subscribeActivityScope = subscribeScope;
 
 export const setActivityScope = (next: ActivityScope) => {
   if (next === scope) return;
@@ -95,14 +65,98 @@ export const setActivityScope = (next: ActivityScope) => {
     else url.searchParams.delete('scope');
     window.history.replaceState({}, '', url);
   }
-  listeners.forEach((listener) => listener());
+  // Switching scope is a first-class view change: the shards for that view
+  // load immediately (boot is idempotent, so revisits are cache hits).
+  boot(next);
+  scopeListeners.forEach((listener) => listener());
 };
 
-// Every consumer (KPIs, trends, calendar, map, table) reads the same scope,
-// so the whole page never mixes the two statistical universes.
 const useActivities = () => {
-  const current = useSyncExternalStore(subscribe, getSnapshot);
-  return cache[current];
+  const current = useSyncExternalStore(
+    subscribeScope,
+    getScopeSnapshot,
+    getScopeSnapshot
+  );
+  const state = useSyncExternalStore(
+    (listener) => {
+      const unsubscribe = subscribeStore(listener);
+      boot(scope);
+      return unsubscribe;
+    },
+    getSnapshot,
+    getSnapshot
+  );
+
+  // Every consumer (KPIs, trends, calendar, map, table) reads the same scope,
+  // so the whole page never mixes the two statistical universes.
+  const scopeState = state.scopes[current];
+  const activities = useMemo(
+    () => loadedActivities(current),
+    // Shard arrivals bump the version; the list itself follows it.
+    [current, state.version]
+  );
+
+  // Career-wide aggregates for legacy map/filter UI. Components showing them
+  // across all history must gate on `allReady` instead of painting a partial
+  // world.
+  const aggregates = useMemo(() => {
+    const cities: Record<string, number> = {};
+    const runPeriod: Record<string, number> = {};
+    const provinces: Set<string> = new Set();
+    const countries: Set<string> = new Set();
+
+    activities.forEach((run) => {
+      const location = locationForRun(run);
+
+      const periodName = titleForRun(run);
+      if (periodName) {
+        runPeriod[periodName] = runPeriod[periodName]
+          ? runPeriod[periodName] + 1
+          : 1;
+      }
+
+      const { city, province, country } = location;
+      if (city.length > 1) {
+        cities[city] = cities[city] ? cities[city] + run.distance : run.distance;
+      }
+      if (province) provinces.add(province);
+      if (country) countries.add(country);
+    });
+
+    return {
+      cities,
+      runPeriod,
+      provinces: [...provinces],
+      countries: [...countries],
+    };
+  }, [activities]);
+
+  return {
+    scope: current,
+    activities,
+    years: [...storeScopeYears(current)],
+    thisYear: storeLatestYear(current),
+
+    // Shard state for the active scope.
+    version: state.version,
+    readyYears: scopeState.readyYears,
+    loadingYears: scopeState.loadingYears,
+    failedYears: scopeState.failedYears,
+    allReady: scopeState.allReady,
+    loadedCount: scopeState.loadedCount,
+    totalRecords: sourceCount,
+
+    // Build-time engine summaries for the active scope, complete immediately.
+    careerTotals: storeCareerTotals(current),
+    careerUi: storeCareerUi(current),
+    yearPoints: storeYearPoints(current),
+    knownYears: storeScopeYears(current),
+
+    ensureYears: (need: 'all' | readonly string[]) => ensureYears(current, need),
+    retryYears: (need: 'all' | readonly string[]) => retryYears(current, need),
+    readyFor: (need: 'all' | readonly string[]) => isReadyFor(current, need),
+    ...aggregates,
+  };
 };
 
 export default useActivities;

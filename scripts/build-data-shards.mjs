@@ -62,6 +62,15 @@ for (const name of ['buildDataset', 'computeTotals', 'buildYearSeries']) {
     process.exit(1);
   }
 }
+// Optional engine surfaces reconciled when present (each site exports what its
+// domain supports). Missing ones are reported as `null`, never skipped silently.
+const optionalEngineFns = [
+  'buildMonthSeries',
+  'buildPersonalBests',
+  'countWithTerrain',
+  'countIdleWatchRuns',
+  'computeGeo',
+];
 
 const MIN_DISTANCE_M = 3000;
 const scopes =
@@ -129,9 +138,8 @@ for (const scope of scopes) {
   const shardRecords = shardList.flatMap((s) =>
     JSON.parse(fs.readFileSync(path.join(scopeDir, `${s.year}.json`), 'utf8'))
   );
-  const fromShards = stats.computeTotals(
-    [...stats.buildDataset(shardRecords).runs].sort(byId)
-  );
+  const shardDataset = stats.buildDataset(shardRecords);
+  const fromShards = stats.computeTotals([...shardDataset.runs].sort(byId));
   const full = stats.computeTotals([...runs].sort(byId));
   const same = JSON.stringify(full) === JSON.stringify(fromShards);
   if (!same) {
@@ -141,11 +149,112 @@ for (const scope of scopes) {
     process.exit(1);
   }
 
+  // Deeper proofs, each comparing the full dataset with the union of shards
+  // through the same engine. A mismatch fails the build; absence (an engine
+  // without that surface) is recorded as null, never passed off as equality.
+  // Float sums are order-sensitive in IEEE754, so climb values are summed in
+  // sorted order: identical multisets, identical totals.
+  const climbSum = (rs) => {
+    const values = [];
+    for (const r of rs) {
+      const c =
+        typeof r.climb_terrain === 'number' && Number.isFinite(r.climb_terrain)
+          ? r.climb_terrain
+          : typeof r.elevation_gain === 'number' && Number.isFinite(r.elevation_gain)
+            ? r.elevation_gain
+            : null;
+      if (c !== null) values.push(c);
+    }
+    values.sort((a, b) => a - b);
+    return {
+      sum: values.reduce((acc, v) => acc + v, 0),
+      count: values.length,
+    };
+  };
+  const reconciliation = {
+    identical: true,
+    engine: `src/utils/${SITE}Stats.ts`,
+    totals: 'exact',
+    monthly: null,
+    personalBests: null,
+    climb: null,
+    heartRate: {
+      count: totals.hrCount,
+      average: totals.hrAverage,
+      coveragePct: totals.count
+        ? Math.round((totals.hrCount / totals.count) * 1000) / 10
+        : null,
+    },
+  };
+
+  if (typeof stats.buildMonthSeries === 'function') {
+    const a = stats.buildMonthSeries(runs);
+    const b = stats.buildMonthSeries(shardDataset.runs);
+    if (JSON.stringify(a) !== JSON.stringify(b)) {
+      console.error(`MONTHLY RECONCILIATION FAILED for ${SITE}/${scope.key}`);
+      process.exit(1);
+    }
+    reconciliation.monthly = { months: a.length, identical: true };
+  }
+  if (typeof stats.buildPersonalBests === 'function') {
+    const key = (pbs) =>
+      JSON.stringify(
+        pbs.map((pb) => (pb ? [pb.label, pb.run?.run_id ?? null, pb.seconds, pb.date] : null))
+      );
+    const a = key(stats.buildPersonalBests(scoped));
+    const b = key(stats.buildPersonalBests(shardRecords));
+    if (a !== b) {
+      console.error(`PB RECONCILIATION FAILED for ${SITE}/${scope.key}`);
+      process.exit(1);
+    }
+    reconciliation.personalBests = { identical: true, proof: JSON.parse(a) };
+  }
+  {
+    const a = climbSum(scoped);
+    const b = climbSum(shardRecords);
+    if (JSON.stringify(a) !== JSON.stringify(b)) {
+      console.error(`CLIMB RECONCILIATION FAILED for ${SITE}/${scope.key}`);
+      process.exit(1);
+    }
+    reconciliation.climb = { ...b, identical: true };
+  }
+  if (JSON.stringify(shardDataset.dropped) !== JSON.stringify(dropped)) {
+    console.error(`DROPPED-COUNT RECONCILIATION FAILED for ${SITE}/${scope.key}`);
+    process.exit(1);
+  }
+
+  // Career-level scalars the first screen renders before any shard arrives.
+  // Computed here, by the same engine, so the page never recomputes them.
+  const ui = {
+    terrainCount:
+      typeof stats.countWithTerrain === 'function'
+        ? stats.countWithTerrain(runs)
+        : null,
+    idleWatchRuns:
+      typeof stats.countIdleWatchRuns === 'function'
+        ? stats.countIdleWatchRuns(runs)
+        : null,
+    geo:
+      typeof stats.computeGeo === 'function'
+        ? {
+            countries: stats.computeGeo(runs).countries.length,
+            provinces: stats.computeGeo(runs).provinces.length,
+            cities: stats.computeGeo(runs).cities.length,
+            homeProvince: stats.computeGeo(runs).homeProvince ?? null,
+          }
+        : null,
+    // Site-specific additions (e.g. cycling's hrFirstYear), engine-owned.
+    ...(typeof stats.buildUiScalars === 'function'
+      ? stats.buildUiScalars(runs)
+      : {}),
+  };
+
   const shardTotal = shardList.reduce((n, s) => n + s.count, 0);
   career.scopes[scope.key] = {
     totals,
     dropped,
     years,
+    ui,
     activity_count: scoped.length,
     shard_count: shardTotal,
     last_activity_date: totals.lastDate,
@@ -160,10 +269,12 @@ for (const scope of scopes) {
     years,
     shards: shardList,
     totals,
-    reconciliation: { identical: true, engine: `src/utils/${SITE}Stats.ts` },
+    reconciliation,
   };
   console.log(
-    `[shards] ${SITE}/${scope.key}: ${scoped.length} activities, ${years.length} years, reconciled ✓`
+    `[shards] ${SITE}/${scope.key}: ${scoped.length} activities, ${years.length} years, ` +
+      `${reconciliation.monthly ? `${reconciliation.monthly.months} months ` : ''}` +
+      `${reconciliation.personalBests ? 'pb ' : ''}climb#${reconciliation.climb.count} reconciled ✓`
   );
 }
 

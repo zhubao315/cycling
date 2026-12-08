@@ -1170,3 +1170,56 @@ button.day:hover {
     opacity: 0.16;
   }
 }
+
+/* Summary-first loading placeholders. Heights are measured against the real
+   cards (see docs) so data arriving never pushes the page around. */
+.skeletonCard,
+.skeletonTrend {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--border, #1e293b) 45%, transparent);
+  margin: 12px 0;
+}
+
+.skeletonCard {
+  min-height: 230px;
+}
+
+.skeletonTrend {
+  min-height: 320px;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeletonCard::after,
+.skeletonTrend::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--fg, #e2e8f0) 8%, transparent),
+    transparent
+  );
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+@media (max-width: 767px) {
+  .skeletonCard {
+    min-height: 420px;
+  }
+
+  .skeletonTrend {
+    min-height: 420px;
+  }
+}

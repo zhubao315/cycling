@@ -1,31 +1,37 @@
-import { useMemo } from 'react';
 import useSiteMetadata from '@/hooks/useSiteMetadata';
 import SportIcon from '@/components/SportIcon';
-import { computeGeo, computeTotals, type RunRecord } from '@/utils/cyclingStats';
+import {
+  type Totals,
+  formatNumber,
+} from '@/utils/cyclingStats';
+import type { careerUi as storeCareerUi } from '@/utils/activityStore';
 import styles from './style.module.css';
 
 const dotDate = (date: string | null): string =>
   date ? date.replaceAll('-', '.') : '—';
 
 interface IProfileProps {
-  runs: RunRecord[];
+  /** Build-time, engine-reconciled career scalars for the active scope. */
+  career: { totals: Totals; ui: ReturnType<typeof storeCareerUi> };
 }
 
 /**
- * Compact personal cycling archive. Counts, distance and climb belong to
- * CoreMetrics; the profile is an identity strip plus a single metadata row.
+ * Compact personal cycling archive. Distance and climb KPIs belong to
+ * CoreMetrics; the profile carries the identity strip plus a metadata row
+ * whose 骑行记录 count comes from the build-time summary, so the headline
+ * number is on the very first paint — before any detail shard has arrived.
+ * Every number comes from the build-time summary; nothing waits on shards.
  */
-const Profile = ({ runs }: IProfileProps) => {
+const Profile = ({ career }: IProfileProps) => {
   const meta = useSiteMetadata();
-  const totals = useMemo(() => computeTotals(runs), [runs]);
-  const geo = useMemo(() => computeGeo(runs), [runs]);
+  const { totals, ui } = career;
 
   const firstYear = totals.firstDate?.slice(0, 4) ?? '';
   const lastYear = totals.lastDate?.slice(0, 4) ?? '';
   const span = firstYear && lastYear ? `${firstYear}—${lastYear}` : '—';
   const sportKey = meta.siteUrl.replace(/\/$/, '').split('/').pop() ?? '';
-  const footprint = geo.countries.length
-    ? `${geo.countries.length}/${geo.provinces.length}/${geo.cities.length}`
+  const footprint = ui?.geo
+    ? `${ui.geo.countries}/${ui.geo.provinces}/${ui.geo.cities}`
     : '—';
 
   return (
@@ -40,6 +46,10 @@ const Profile = ({ runs }: IProfileProps) => {
       </div>
       <dl className={styles.metaTags}>
         <div className={styles.metaTag}>
+          <dt>骑行记录</dt>
+          <dd>{formatNumber(totals.count)} 条</dd>
+        </div>
+        <div className={styles.metaTag}>
           <dt>记录跨度</dt>
           <dd>{span}</dd>
         </div>
@@ -53,7 +63,7 @@ const Profile = ({ runs }: IProfileProps) => {
         </div>
         <div className={styles.metaTag}>
           <dt>主要区域</dt>
-          <dd>{geo.homeProvince ?? '—'}</dd>
+          <dd>{ui?.geo?.homeProvince ?? '—'}</dd>
         </div>
       </dl>
     </section>
