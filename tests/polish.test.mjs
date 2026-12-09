@@ -69,3 +69,11 @@ test('B8 · map and 3D chrome use brand tokens', () => {
   assert.match(css, /\.mapboxgl-ctrl-attrib/);
   assert.match(css, /backdrop-filter: blur/);
 });
+
+test('B9 · narrow-screen and motion guardrails are present', () => {
+  assert.match(css, /B9 · final accessibility guard/);
+  assert.match(css, /text-size-adjust: 100%/);
+  assert.match(css, /max-width: 767px/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion/);
+});
