@@ -41,3 +41,10 @@ test('B4 · navigation and heading rhythm is shared', () => {
   assert.match(css, /--active-wordmark-tracking/);
   assert.match(css, /aria-current='page'/);
 });
+
+test('B5 · controls share one chip/ARIA state vocabulary', () => {
+  assert.match(css, /B5 · controls/);
+  assert.match(css, /\[aria-pressed='true'\]/);
+  assert.match(css, /color-scheme: dark/);
+  assert.match(css, /var\(--active-radius-pill\)/);
+});
