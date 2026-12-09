@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const css = fs.readFileSync(path.join(root, 'src/styles/polish.css'), 'utf8');
+const entry = fs.readFileSync(path.join(root, 'src/main.tsx'), 'utf8');
+
+test('B2 · polish layer is linked after canonical tokens', () => {
+  assert.match(entry, /brand-tokens\.css';\s*\nimport '@\/styles\/polish\.css'/);
+});
+
+test('B2 · polish layer is token-driven and low-specificity', () => {
+  for (const token of ['--active-font-display', '--active-font-mono', '--active-radius-xs', '--active-radius-pill', '--active-fast', '--active-ease', '--active-canvas', '--active-surface-hover', '--accent', '--active-accent-cycling']) {
+    assert.ok(css.includes(token), `missing ${token}`);
+  }
+  assert.match(css, /:where\(/);
+  assert.ok(!/#[0-9a-f]{6}/i.test(css), 'no hard-coded hex in the polish layer');
+});
+
+test('B2 · focus / touch / reduced-motion / numerics contracts', () => {
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /font-variant-numeric:\s*tabular-nums/);
+  assert.match(css, /scroll-margin-top/);
+});

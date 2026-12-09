@@ -7,6 +7,7 @@ import NotFound from './pages/404';
 import '@/styles/index.css';
 import '@/styles/theme.css';
 import '@/styles/brand-tokens.css';
+import '@/styles/polish.css'; // B2: token-driven low-specificity polish layer
 const routes = createBrowserRouter(
   [
     {

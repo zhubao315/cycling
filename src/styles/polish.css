@@ -1,0 +1,75 @@
+/* ============================================================================
+   ACTIVE — cross-site polish layer (B2)
+   ----------------------------------------------------------------------------
+   A deliberately LOW-SPECIFICITY base layer: every rule uses :where() so
+   component CSS modules always win. It adds rhythm, focus, selection,
+   scrolling and motion hygiene without touching any component stylesheet.
+   Colour/type/geometry come exclusively from the canonical brand tokens.
+   ========================================================================== */
+
+:where(html) { scroll-behavior: smooth; }
+
+:where(body) {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-ligatures: contextual;
+}
+
+:where(h1, h2, h3, h4) {
+  font-family: var(--active-font-display);
+  letter-spacing: -0.012em;
+}
+
+:where(p, li, dd, dt, figcaption) { text-wrap: pretty; }
+
+/* one consistent, generous focus treatment for every interactive surface */
+:where(a, button, select, input, textarea, summary, [role='button']):focus-visible {
+  outline: 2px solid var(--accent, var(--active-accent-cycling));
+  outline-offset: 3px;
+  border-radius: var(--active-radius-xs);
+}
+
+:where(button, select, input, textarea, [role='button']) {
+  font: inherit;
+  min-height: 44px; /* shared ACTIVE touch-target floor */
+  transition: color var(--active-fast) var(--active-ease),
+              border-color var(--active-fast) var(--active-ease),
+              background-color var(--active-fast) var(--active-ease);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent, var(--active-accent-cycling)) 30%, transparent);
+  color: var(--active-text);
+}
+
+:where(img, svg) { flex-shrink: 0; }
+
+/* numbers stay aligned in every table, KPI and axis label */
+:where(.tabular, time, [data-numeral]) {
+  font-family: var(--active-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* anchors never hide behind the shared sticky header */
+:where(section[id], article[id], h2[id], h3[id]) {
+  scroll-margin-top: calc(var(--active-header-h) + var(--active-space) * 4);
+}
+
+/* slim scrollbars that read as part of the surface, not browser chrome */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--active-canvas); }
+::-webkit-scrollbar-thumb {
+  background: var(--active-surface-hover);
+  border: 2px solid var(--active-canvas);
+  border-radius: var(--active-radius-pill);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--active-border-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html) { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
