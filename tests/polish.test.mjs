@@ -48,3 +48,10 @@ test('B5 · controls share one chip/ARIA state vocabulary', () => {
   assert.match(css, /color-scheme: dark/);
   assert.match(css, /var\(--active-radius-pill\)/);
 });
+
+test('B6 · tables have sticky headers and aligned numerals', () => {
+  assert.match(css, /B6 · tables/);
+  assert.match(css, /:where\(th\) \{[\s\S]*?position: sticky/);
+  assert.match(css, /font-variant-numeric: tabular-nums/);
+  assert.match(css, /max-width: 700px/);
+});
