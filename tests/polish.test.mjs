@@ -62,3 +62,10 @@ test('B7 · chart states and skeletons are unified', () => {
   assert.match(css, /font-variant-numeric: tabular-nums/);
   assert.match(css, /border: 1px dashed var\(--border\)/);
 });
+
+test('B8 · map and 3D chrome use brand tokens', () => {
+  assert.match(css, /B8 · map/);
+  assert.match(css, /\.mapboxgl-ctrl-group/);
+  assert.match(css, /\.mapboxgl-ctrl-attrib/);
+  assert.match(css, /backdrop-filter: blur/);
+});
