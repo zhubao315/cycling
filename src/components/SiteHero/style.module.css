@@ -1,6 +1,7 @@
 .hero {
   position: relative;
   overflow: hidden;
+  box-shadow: 0 18px 44px -30px rgba(2, 8, 20, 0.9);
   margin: 1rem 0 0.25rem;
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--border);
@@ -15,6 +16,7 @@
 }
 
 .badge {
+  border-radius: var(--active-radius-pill);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -66,6 +68,7 @@
 
 .title {
   margin: 0.5rem 0 0.2rem;
+  font-family: var(--active-font-display, var(--font-display));
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 600;
   line-height: 1.1;

@@ -34,3 +34,10 @@ test('B3 · surface elevation is shared and token-driven', () => {
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /:where\(/);
 });
+
+test('B4 · navigation and heading rhythm is shared', () => {
+  assert.match(css, /B4 · navigation/);
+  assert.match(css, /navActive/);
+  assert.match(css, /--active-wordmark-tracking/);
+  assert.match(css, /aria-current='page'/);
+});

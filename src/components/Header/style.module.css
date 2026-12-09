@@ -48,9 +48,10 @@
 }
 
 .wordmark {
+  font-family: var(--active-font-display, var(--font-display));
   font-size: 0.98rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--active-wordmark-tracking, 0.16em);
   white-space: nowrap;
 }
 
@@ -69,6 +70,7 @@
 }
 
 .siteZh {
+  font-family: var(--active-font-display, var(--font-display));
   overflow: hidden;
   color: var(--text);
   font-size: 0.82rem;
@@ -152,6 +154,9 @@
 .navActive {
   color: var(--accent);
   border-bottom-color: var(--accent);
+  border-radius: var(--active-radius-sm) var(--active-radius-sm) 0 0;
+  background: linear-gradient(180deg, transparent 35%,
+    color-mix(in srgb, var(--accent) 12%, transparent));
 }
 
 .navActive .navEn {

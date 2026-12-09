@@ -38,7 +38,7 @@ const Header = () => {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <a href={siteUrl} className={styles.brand}>
+        <a href={siteUrl} className={styles.brand} aria-label="ACTIVE">
           <BrandMark size={28} className={styles.mark} />
           <span className={styles.wordmark}>ACTIVE</span>
           <span className={styles.rule} aria-hidden="true" />
