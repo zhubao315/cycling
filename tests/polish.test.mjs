@@ -26,3 +26,11 @@ test('B2 · focus / touch / reduced-motion / numerics contracts', () => {
   assert.match(css, /font-variant-numeric:\s*tabular-nums/);
   assert.match(css, /scroll-margin-top/);
 });
+
+test('B3 · surface elevation is shared and token-driven', () => {
+  assert.match(css, /B3 · surface elevation/);
+  assert.match(css, /\[class\*='card'\]/);
+  assert.match(css, /box-shadow/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /:where\(/);
+});
