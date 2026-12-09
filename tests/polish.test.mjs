@@ -55,3 +55,10 @@ test('B6 · tables have sticky headers and aligned numerals', () => {
   assert.match(css, /font-variant-numeric: tabular-nums/);
   assert.match(css, /max-width: 700px/);
 });
+
+test('B7 · chart states and skeletons are unified', () => {
+  assert.match(css, /B7 · charts/);
+  assert.match(css, /@keyframes active-shimmer/);
+  assert.match(css, /font-variant-numeric: tabular-nums/);
+  assert.match(css, /border: 1px dashed var\(--border\)/);
+});
