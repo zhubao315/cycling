@@ -148,7 +148,8 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.1em;
-  opacity: 0.72;
+  /* a11y 2026-12-15：原 opacity 0.72 合成后对比度 4.34:1 不达标（axe color-contrast）；
+     去掉透明度后深色 7.3:1、浅色 5.0:1 */
 }
 
 .navActive {

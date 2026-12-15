@@ -203,9 +203,9 @@ const RunCalendar = ({
                       } ${cell.date === today ? styles.dayToday : ''}`}
                       onClick={() => onSelectDate(cell.date)}
                       aria-pressed={selected}
-                      aria-label={`${cell.date}（${cell.day} 日），${formatDistanceKm(
+                      aria-label={`${cell.day} 日 · ${cell.date} · ${formatDistanceKm(
                         cell.distanceKm
-                      )} 公里，${cell.count} 次，${metricText(
+                      )} 公里 · ${cell.count} 次 · ${metricText(
                         cell.count,
                         cell.distanceKm,
                         cell.seconds,

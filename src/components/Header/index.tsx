@@ -38,7 +38,8 @@ const Header = () => {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <a href={siteUrl} className={styles.brand} aria-label="ACTIVE">
+        {/* a11y 2026-12-15：不用 aria-label 覆盖可见文本（label-content-name-mismatch）；可访问名由内部文本自然构成 */}
+        <a href={siteUrl} className={styles.brand}>
           <BrandMark size={28} className={styles.mark} />
           <span className={styles.wordmark}>ACTIVE</span>
           <span className={styles.rule} aria-hidden="true" />
