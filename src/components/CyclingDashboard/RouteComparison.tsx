@@ -51,7 +51,9 @@ const RouteComparison = ({
 
   const { groups, ungrouped } = useMemo(
     () => groupRoutes(runs),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // 依赖表刻意含 trackProgress(runs).present：轨迹分片到达时重算分组。
+    // （本仓未安装 eslint-plugin-react-hooks，不能写 eslint-disable 指令，
+    // 否则 eslint 报 "Definition for rule ... was not found"。）
     [runs, trackProgress(runs).present]
   );
 
