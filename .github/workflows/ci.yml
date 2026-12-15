@@ -49,6 +49,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # 2026-12-15: typecheck imports public/data/*.json shards (gitignored).
+      # Generate them from the committed data sources first, or tsc fails on a
+      # fresh checkout (this gate was red on every commit since 12-08).
+      - name: Generate data shards
+        run: SITE_SPORT=cycling pnpm run data:shards
+
       # Read-only gates. `pnpm run check` = lint + tsc --noEmit.
       - name: Lint & typecheck
         run: pnpm run check
