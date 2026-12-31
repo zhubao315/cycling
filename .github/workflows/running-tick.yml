@@ -35,6 +35,9 @@ jobs:
           if [ "$code" != "204" ]; then
             echo "::error::dispatch failed with HTTP $code"
             cat /tmp/dispatch.json
+            if [ "$code" = "422" ] && grep -q 'Actions has been disabled' /tmp/dispatch.json; then
+              echo "::error::zhubao315/running 是 fork，GitHub 已自动停用其 Actions（permissions API 仍显示 enabled）；请在 running 仓库 Settings → Danger Zone → Leave fork network 脱离 fork，或在 Actions 页点 Re-enable workflows 恢复。"
+            fi
             exit 1
           fi
           echo "Dispatched COROS Sync on zhubao315/running (HTTP 204)"
